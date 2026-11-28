@@ -1,4 +1,12 @@
-# html-lisfy
+<p align="center"><img src="docs/assets/banner.png" alt="html-lisfy: Convert HTML into Lisp-style S-expressions" width="880"></p>
+
+<p align="center"><strong>Convert HTML into Lisp-style S-expressions</strong></p>
+
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/python-html-lisfy" alt="License"></a> <a href="https://github.com/conao3/python-html-lisfy/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-html-lisfy?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
+
+<h1>html-lisfy</h1>
 
 A Python tool that converts HTML into S-expressions (Lisp-like syntax).
 
