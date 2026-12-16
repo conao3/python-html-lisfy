@@ -40,7 +40,7 @@ poetry add html-lisfy
 
 ### Interactive Mode
 
-Run the REPL for quick conversions:
+Run the REPL for quick, single-line conversions:
 
 ```bash
 html-lisfy
@@ -52,6 +52,34 @@ html-lisfy> <h1>Hello</h1>
 
 html-lisfy> <div class="container">content</div>
 (div ((class . "container")) content)
+```
+
+Each line converts its first element. Blank lines are ignored, and a malformed
+line reports an error without ending the session. You can also run the tool as
+`python -m html_lisfy`.
+
+### Batch conversion
+
+Pass a UTF-8 file path or use `-` to read from stdin without a prompt:
+
+```bash
+html-lisfy fragment.html
+printf '%s\n' '<h1>Title</h1>' '<p>Body</p>' | html-lisfy -
+```
+
+Batch mode handles multiline markup and any number of top-level elements,
+separated by optional whitespace. It prints each expression followed by a newline
+and writes no output if the fragment is malformed. Errors go to stderr and exit
+with a nonzero status.
+
+From Python, use `rep.rep(html)` to convert only the first element or
+`rep.convert_all(html)` to return a list of all converted expressions:
+
+```python
+from html_lisfy import rep
+
+rep.convert_all("<h1>Title</h1>\n<p>Body</p>")
+# ['(h1 nil Title)', '(p nil Body)']
 ```
 
 ### Examples
@@ -84,6 +112,25 @@ Elements with attributes:
 => (div ((class . "container") (id . "main")) content)
 ```
 
+Attribute values can be double-quoted, single-quoted, or unquoted. Boolean
+attributes are represented by empty strings:
+
+```
+<details class='info' id=main open>More</details>
+=> (details ((class . "info") (id . "main") (open . "")) More)
+```
+
+Attribute quotes and backslashes are escaped in the output. Text within elements
+is copied as-is, including whitespace and entity references. Tag spelling in
+the output follows the opening tag; closing tags are matched without regard to
+case.
+
+This is a fragment converter, not a browser parser. Pair your tags explicitly
+or use `/>` for self-closing elements (for example, `<br />`). Leave a space
+before `/>` after an unquoted attribute value because a slash can be part of that
+value. The parser does not infer omitted end tags or handle comments, doctype
+declarations, or special raw-text rules for tags such as `script`.
+
 ## Development
 
 ```bash
@@ -91,6 +138,7 @@ git clone https://github.com/conao3/python-html-lisfy.git
 cd python-html-lisfy
 poetry install
 poetry run html-lisfy
+poetry run python -m unittest discover -s tests -v
 ```
 
 ## License

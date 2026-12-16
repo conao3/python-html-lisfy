@@ -1,29 +1,37 @@
-from typing import Optional
-
 import more_itertools
 
-from . import reader
-from . import types
+from . import reader, types
 
 
-def read(x: str) -> Optional[types.Value]:
+def read(x: str) -> types.Value | None:
+    """Read the first element, or return None for empty input."""
     stream = more_itertools.peekable(x)
-    res = reader.read(stream, eof_error_p=False, eof_value=types.ValueElement(tag='EOF'))
-    if isinstance(res, types.ValueElement) and res.tag == 'EOF':
-        return None
-    return res
+    eof = types.ValueElement(tag="EOF")
+    res = reader.read(stream, eof_error_p=False, eof_value=eof)
+    return None if res is eof else res
 
 
-def eval(x: Optional[types.Value]) -> Optional[types.Value]:
+def eval(x: types.Value | None) -> types.Value | None:
     return x
 
 
-def print(x: Optional[types.Value]) -> Optional[str]:
+def print(x: types.Value | None) -> str | None:
     if x is None:
         return None
 
     return x.lisfy()
 
 
-def rep(x: str) -> Optional[str]:
+def rep(x: str) -> str | None:
+    """Convert the first element, preserving the REPL's original behavior."""
     return print(eval(read(x)))
+
+
+def convert_all(html: str) -> list[str]:
+    """Convert every element in a fragment, rejecting malformed trailing input."""
+    stream = more_itertools.peekable(html)
+    eof = types.ValueElement(tag="EOF")
+    results = []
+    while (value := reader.read(stream, eof_error_p=False, eof_value=eof)) is not eof:
+        results.append(value.lisfy())
+    return results

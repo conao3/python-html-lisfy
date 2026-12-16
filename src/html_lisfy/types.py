@@ -1,11 +1,7 @@
 from __future__ import annotations
-from typing import Optional
-
 
 import pydantic
 
-
-## Exceptions
 
 class LisfyError(Exception):
     pass
@@ -15,29 +11,27 @@ class ReaderError(LisfyError):
     pass
 
 
-## Values
+def _quote(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
 
 class Value(pydantic.BaseModel):
-    def lisfy(self, minify: bool=False) -> str:
+    def lisfy(self, minify: bool = False) -> str:
         raise NotImplementedError
 
 
 class ValueElement(Value):
     tag: str
-    attr: dict[str, str] = {}
-    value: list[str | Value] = []
+    attr: dict[str, str] = pydantic.Field(default_factory=dict)
+    value: list[str | Value] = pydantic.Field(default_factory=list)
 
-    def lisfy(self, minify: bool=False) -> str:
-        str_values: list[str] = []
-        for v in self.value:
-            if isinstance(v, str):
-                str_values.append(v)
-                continue
-
-            str_values.append(v.lisfy(minify=minify))
-
-        str_attrs = [f'({k} . "{v}")' for k, v in self.attr.items()]
-        str_attr = f'({" ".join(str_attrs)})' if str_attrs else 'nil'
-
-        str_body = ' '.join([self.tag, str_attr, *str_values])
-        return f'({str_body})'
+    def lisfy(self, minify: bool = False) -> str:
+        str_values = [
+            val if isinstance(val, str) else val.lisfy(minify=minify)
+            for val in self.value
+        ]
+        str_attrs = [f"({key} . {_quote(val)})" for key, val in self.attr.items()]
+        str_attr = f"({' '.join(str_attrs)})" if str_attrs else "nil"
+        body = " ".join([self.tag, str_attr, *str_values])
+        return f"({body})"
