@@ -1,3 +1,5 @@
+import typing
+
 import more_itertools
 
 from . import reader, types
@@ -15,11 +17,22 @@ def eval(x: types.Value | None) -> types.Value | None:
     return x
 
 
+@typing.overload
+def print(x: types.Value) -> str: ...
+
+
+@typing.overload
+def print(x: None) -> None: ...
+
+
 def print(x: types.Value | None) -> str | None:
     if x is None:
         return None
 
-    return x.lisfy()
+    try:
+        return x.lisfy()
+    except RecursionError as exc:
+        raise types.ReaderError("Element nesting is too deep") from exc
 
 
 def rep(x: str) -> str | None:
@@ -33,5 +46,5 @@ def convert_all(html: str) -> list[str]:
     eof = types.ValueElement(tag="EOF")
     results = []
     while (value := reader.read(stream, eof_error_p=False, eof_value=eof)) is not eof:
-        results.append(value.lisfy())
+        results.append(print(value))
     return results

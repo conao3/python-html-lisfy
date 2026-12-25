@@ -114,6 +114,19 @@ class ConversionTests(unittest.TestCase):
         with self.assertRaisesRegex(ReaderError, "Element nesting is too deep"):
             rep.rep("<p>" * 1500 + "</p>" * 1500)
 
+    def test_every_nesting_depth_converts_or_raises_reader_error(self):
+        for depth in range(100, 1501, 100):
+            html = "<p>" * depth + "</p>" * depth
+            expected = "(p nil " * (depth - 1) + "(p nil" + ")" * depth
+            for convert in (rep.rep, lambda text: rep.convert_all(text)[0]):
+                with self.subTest(depth=depth, convert=convert):
+                    try:
+                        result = convert(html)
+                    except ReaderError as error:
+                        self.assertIn("Element nesting is too deep", str(error))
+                    else:
+                        self.assertEqual(result, expected)
+
     def test_value_element_defaults_are_independent(self):
         first, second = ValueElement(tag="p"), ValueElement(tag="p")
         first.attr["id"] = "first"
