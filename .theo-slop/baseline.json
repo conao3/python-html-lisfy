@@ -1,0 +1,66 @@
+{
+  "base": "f61fad020388135cc334a19423a8f3c8f90aec5b",
+  "python": "3.12.14",
+  "dependencies": {
+    "more-itertools": "11.2.1",
+    "pydantic": "2.14.4",
+    "pydantic-core": "2.50.5"
+  },
+  "setup": "Activated venv with poetry install --no-interaction (2.5.3)",
+  "command": "python -m unittest discover -s tests -v",
+  "runs": [
+    {
+      "wall_ns": 1547927256,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1273268924,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1329131585,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1266336806,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1196745824,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1280149309,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1288579732,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1284435885,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1435969633,
+      "exit": 0,
+      "tests": 21
+    },
+    {
+      "wall_ns": 1433192056,
+      "exit": 0,
+      "tests": 21
+    }
+  ],
+  "median_ns": 1286507808.5,
+  "mean_ns": 1333573701,
+  "flaky_tests_observed": []
+}

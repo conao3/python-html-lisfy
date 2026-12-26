@@ -1,0 +1,54 @@
+{
+  "scope": "All nine Python files under src/html_lisfy and both test modules. Locations are relative to src/html_lisfy. Stage 1 findings require independent review before changes.",
+  "clean": "No unconditional passes, code-restating comments or fixed sleeps. The depth sweep checks exact output or a specific error. The CLI timeout bounds a subprocess and does not delay successful tests.",
+  "findings": [
+    {
+      "id": 1,
+      "category": "Redundant wrapper",
+      "location": "rep.py:16",
+      "evidence": "rep.eval returns its input unchanged. rep.rep is its only internal caller. Preserve the public name pending compatibility review."
+    },
+    {
+      "id": 2,
+      "category": "Duplicate logic",
+      "location": "rep.py:8,43",
+      "evidence": "read and convert_all each build a peekable, allocate a ValueElement EOF sentinel and call reader.read with identical EOF options. Preserve identity checks and the different trailing-input policies."
+    },
+    {
+      "id": 3,
+      "category": "Unused helper",
+      "location": "subr/reader.py:16",
+      "evidence": "skip_whitespace_and_ensure has no repository callers and overlaps ensure_char for one character. On mismatch only ensure_char consumes the token, so substitution requires a stream-position test."
+    },
+    {
+      "id": 4,
+      "category": "Unused helper",
+      "location": "subr/subr.py:7",
+      "evidence": "trap has no repository callers. The subr package re-exports its module, so external usage is unknown."
+    },
+    {
+      "id": 5,
+      "category": "Inactive parameter",
+      "location": "subr/reader.py:55",
+      "evidence": "reader.read and ensure_char forward recursive_p to peek_char, which never reads it. Check external keyword callers before changing signatures."
+    },
+    {
+      "id": 6,
+      "category": "Inactive parameter",
+      "location": "types.py:29",
+      "evidence": "ValueElement.lisfy passes minify to children but never changes its own rendering. Custom Value implementations may observe the flag."
+    },
+    {
+      "id": 7,
+      "category": "Malformed input",
+      "location": "reader.py:44,81 and subr/reader.py:37",
+      "evidence": "Whitespace skipping after tag delimiters accepts invalid markup. rep.convert_all('< p></ p><br/ >') returns ['(p nil)', '(br nil)'] despite the batch error contract. Test whitespace after <, </ and / separately while preserving <br />."
+    },
+    {
+      "id": 8,
+      "category": "Encoding inconsistency",
+      "location": "__main__.py:38",
+      "evidence": "On UTF-8 stdin with surrogateescape, batch input b'<p>\\xff</p>' succeeds and emits b'(p nil \\xff)\\n'. File input rejects the same bytes. Confirm whether stdin should require strict UTF-8 like files."
+    }
+  ]
+}
