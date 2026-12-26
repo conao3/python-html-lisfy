@@ -1,8 +1,42 @@
 from __future__ import annotations
 
+import itertools
+import operator
+
 import more_itertools
 
 from . import subr, types
+
+
+class _TextStream(more_itertools.peekable):
+    """Peekable characters of a string, with a fast scan for the next tag."""
+
+    def __init__(self, text: str) -> None:
+        self._text = text
+        self._source = iter(text)
+        super().__init__(self._source)
+
+    def take_body(self) -> str:
+        """Consume and return the text before the next "<" or the end of input."""
+        if self.peek("<") == "<":
+            return ""
+        first = next(self)
+        if (second := self.peek("<")) == "<":
+            return first
+        next(self)
+        # Only the peeked character was buffered, so the source is now in step.
+        start = len(self._text) - operator.length_hint(self._source)
+        end = self._text.find("<", start)
+        length = None if end < 0 else end - start
+        return first + second + "".join(itertools.islice(self._source, length))
+
+
+def _read_body(input_stream: more_itertools.peekable[str]) -> str:
+    if isinstance(input_stream, _TextStream):
+        return input_stream.take_body()
+    return "".join(
+        subr.itertools.takewhile_inclusive(lambda char: char != "<", input_stream)
+    )
 
 
 def _read_name(input_stream: more_itertools.peekable[str], kind: str) -> str:
@@ -42,7 +76,7 @@ def _read_attribute_value(input_stream: more_itertools.peekable[str]) -> str:
 
 
 def read_element(input_stream: more_itertools.peekable[str]) -> types.ValueElement:
-    first = subr.reader.peek_char(True, input_stream)
+    first = subr.reader.peek_char(None, input_stream)
     if first in "!?":
         raise types.ReaderError(
             "Only elements are supported; declarations and comments are not"
@@ -55,7 +89,9 @@ def read_element(input_stream: more_itertools.peekable[str]) -> types.ValueEleme
         peek = subr.reader.peek_char(True, input_stream)
         if peek == "/":
             next(input_stream)
-            subr.reader.ensure_char(">", input_stream)
+            if (char := subr.reader.peek_char(None, input_stream)) != ">":
+                raise types.ReaderError(f"Expected >, but got: {char}")
+            next(input_stream)
             return types.ValueElement(tag=tag, attr=attr)
         if peek == ">":
             next(input_stream)
@@ -70,17 +106,15 @@ def read_element(input_stream: more_itertools.peekable[str]) -> types.ValueEleme
             attr[name] = ""
 
     while True:
-        body = "".join(
-            subr.itertools.takewhile_inclusive(lambda char: char != "<", input_stream)
-        )
+        body = _read_body(input_stream)
         if body:
             child.append(body)
         if next(input_stream, None) is None:
             raise types.ReaderError(f"Unexpected EOF: missing closing tag </{tag}>")
 
-        if subr.reader.peek_char(True, input_stream) == "/":
+        if subr.reader.peek_char(None, input_stream) == "/":
             next(input_stream)
-            subr.reader.peek_char(True, input_stream)
+            subr.reader.peek_char(None, input_stream)
             closing_tag = _read_name(input_stream, "closing tag")
             if closing_tag.lower() != tag.lower():
                 raise types.ReaderError(

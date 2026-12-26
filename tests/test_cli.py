@@ -47,6 +47,12 @@ class CliTests(unittest.TestCase):
         self.assertIn("Expected closing tag </div>", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_batch_rejects_detached_tag_name_without_partial_stdout(self):
+        result = run_cli("-", stdin="<ok/>< p/>")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("Expected element name", result.stderr)
+
     def test_missing_or_invalid_utf8_file_reports_clean_error(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = Path(directory) / "missing.html"

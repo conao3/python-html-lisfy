@@ -42,7 +42,7 @@ def rep(x: str) -> str | None:
 
 def convert_all(html: str) -> list[str]:
     """Convert every element in a fragment, rejecting malformed trailing input."""
-    stream = more_itertools.peekable(html)
+    stream = reader._TextStream(html)
     eof = types.ValueElement(tag="EOF")
     results = []
     while (value := reader.read(stream, eof_error_p=False, eof_value=eof)) is not eof:

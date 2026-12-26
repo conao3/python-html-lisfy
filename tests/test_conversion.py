@@ -105,6 +105,62 @@ class ConversionTests(unittest.TestCase):
                 rep.rep(html)
             self.assertIn(message, str(error.exception))
 
+    def test_whitespace_inside_tag_delimiters_is_rejected(self):
+        fixtures = [
+            ("< p/>", "Expected element name"),
+            ("<p></ p>", "Expected closing tag name"),
+            ("<p>< /p>", "Expected element name"),
+            ("<p>< br/></p>", "Expected element name"),
+            ("<br/ >", "Expected >, but got:  "),
+            ("<br/", "Unexpected EOF"),
+        ]
+        for html, message in fixtures:
+            for convert in (rep.rep, rep.convert_all):
+                with (
+                    self.subTest(html=html, convert=convert),
+                    self.assertRaises(ReaderError) as error,
+                ):
+                    convert(html)
+                self.assertIn(message, str(error.exception))
+        self.assertEqual(
+            rep.convert_all("<p >x</p\n><br />"), ["(p nil x)", "(br nil)"]
+        )
+
+    def test_batch_text_scan_matches_character_reader(self):
+        fixtures = [
+            "<p>" + "long &amp; text > " * 100 + "</p>",
+            "<p>x</p><p> </p><p></p>",
+            "<p>\n日本語 🎉 e\u0301<b>é</b>🎉<br/>tail\n</p>\n<i>last</i>",
+            "<p>unterminated",
+            "<p>x",
+            "<p>",
+            "<p>text<",
+            "<p>text</q>",
+            "<p>text</p> trailing",
+        ]
+
+        def read_all(html):
+            stream = more_itertools.peekable(html)
+            eof = ValueElement(tag="EOF")
+            results = []
+            while (
+                node := reader.read(stream, eof_error_p=False, eof_value=eof)
+            ) is not eof:
+                results.append(node.lisfy())
+            return results
+
+        def outcome(convert, html):
+            try:
+                return convert(html)
+            except ReaderError as error:
+                return str(error)
+
+        for html in fixtures:
+            with self.subTest(html=html):
+                self.assertEqual(
+                    outcome(rep.convert_all, html), outcome(read_all, html)
+                )
+
     def test_batch_does_not_ignore_trailing_errors(self):
         for html in ("<p/> not an element", "<p/> <aside>", "<p/> </p>"):
             with self.subTest(html=html), self.assertRaises(ReaderError):
